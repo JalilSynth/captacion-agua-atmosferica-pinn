@@ -10,3 +10,12 @@ data/*.csv
 *.pt
 *.ckpt
 .vscode/
+
+# Coordinación entre agentes (fuera de git)
+ops/
+
+# Renders y datos regenerables
+resultados/blender/cuadros/
+resultados/trayectorias_*.npz
+*.blend
+*.blend1
