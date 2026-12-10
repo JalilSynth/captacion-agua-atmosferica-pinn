@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Telaraña que capta agua</title>
+<meta name="claude:search" content="Simulador interactivo en 3D de una telaraña que capta agua del aire. Se ajustan humedad, temperatura, enfriamiento de la superficie, viento y la forma de los nudos de la seda, y se ve cómo las gotas nacen, crecen, viajan a los nudos, se juntan y gotean al colector. Compara seda con nudos contra un hilo liso con contadores y una gráfica en vivo. Es un explicador de física de capilaridad y rocío, tipo laboratorio virtual.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday explainer, calm and exact, a field instrument at dawn
+   IDEA a macro photographer's dew rig: the web under glass, an instrument panel beside it
+   PICTURE the live 3D orb web, drops forming and dripping into a trough
+   COLOUR night-moss ground, silk silver, water blue, one rose accent for collected water
+   TYPE Spectral (display) + Inter Tight (text)
+   LAYOUT laptop: scene left 2/3, panel right; phone: title, scene, live figures, controls */
+:root{color-scheme:light dark;--bg:light-dark(#eef3ef,#0d1916);--ink:light-dark(#10201c,#e6eeea);--mut:light-dark(#4f6660,#9db3ac);--panel:light-dark(#ffffff,#13241f);--line:light-dark(#cfdcd6,#24392f);--agua:#2f9fd6;--rosa:#d94a72}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter Tight",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between;padding-bottom:14px}
+.top h1{font-size:clamp(32px,4.2vw,48px)}
+.top p{margin:0;color:var(--mut);max-width:60ch}
+.lab{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px}
+.scene{position:relative;min-height:min(70vh,620px);border-radius:14px;overflow:hidden;background:#0b1a1d}
+.scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;left:14px;top:12px;color:#e9f2f0;font-size:14px;pointer-events:none;text-shadow:0 1px 3px #000a}
+.hud b{font-size:28px;font-family:Spectral,serif;display:block;line-height:1.1}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:#cfe;font-size:15px}
+.tabs{position:absolute;right:12px;top:12px;display:flex;gap:6px}
+.tabs button,.btn{font:inherit;font-size:14px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #ffffff40;background:#0008;color:#fff;cursor:pointer}
+.tabs button[aria-pressed=true]{background:#e9f2f0;color:#0d1916}
+.note{position:absolute;left:14px;bottom:10px;font-size:13px;color:#cfe0dbcc;pointer-events:none}
+@media(max-width:900px){.lab{grid-template-columns:minmax(0,1fr)}.scene{min-height:62vh}}
+@media(max-width:600px){.tabs{top:auto;bottom:12px;left:12px;right:12px}.tabs button{flex:1}.note{display:none}}
+</style>
+<section class="band"><div class="wrap">
+  <div class="top">
+    <h1>Telaraña que capta agua</h1>
+    <p>Las gotas nacen por condensación, viajan hacia los nudos de la seda, se juntan y gotean al colector. Mueve la humedad y compara con un hilo liso.</p>
+  </div>
+  <div class="lab">
+    <div class="scene" id="scene">
+      <div class="load" id="load">Cargando la escena 3D…</div>
+      <div class="hud" id="hud"><b id="hVol">0.00 µL</b><span id="hSub">colectados en 0 s</span></div>
+      <div class="tabs" role="group" aria-label="Tipo de hilo">
+        <button id="mNudos" aria-pressed="true">Seda con nudos</button>
+        <button id="mLiso" aria-pressed="false">Hilo liso</button>
+      </div>
+      <div class="note">Arrastra para girar · rueda para acercar · tamaño de gotas exagerado</div>
+    </div>
+<style>
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px;align-content:start}
+.panel h2{font-size:20px}
+.ctl{display:grid;gap:2px}
+.ctl label{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:500}
+.ctl output{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--mut)}
+input[type=range]{width:100%;height:32px;accent-color:var(--agua);cursor:pointer}
+.pre{display:flex;flex-wrap:wrap;gap:6px}
+.pre button,.row button{font:inherit;font-size:14px;min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.pre button:hover,.row button:hover{border-color:var(--agua)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--agua);outline-offset:2px}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.hint{font-size:13px;color:var(--mut);margin:0}
+</style>
+    <aside class="panel" aria-label="Controles">
+      <h2>Condiciones</h2>
+      <div class="pre" id="pre">
+        <button data-p="niebla">Niebla de madrugada</button>
+        <button data-p="noche">Noche despejada</button>
+        <button data-p="seca">Tarde seca</button>
+      </div>
+      <div class="ctl"><label for="rh">Humedad relativa <output id="o-rh"></output></label><input id="rh" type="range" min="40" max="100" step="1" value="92"></div>
+      <div class="ctl"><label for="ta">Temperatura del aire <output id="o-ta"></output></label><input id="ta" type="range" min="0" max="35" step="0.5" value="12"></div>
+      <div class="ctl"><label for="dt">Enfriamiento de la seda <output id="o-dt"></output></label><input id="dt" type="range" min="0" max="8" step="0.1" value="3"></div>
+      <div class="ctl"><label for="vi">Viento <output id="o-vi"></output></label><input id="vi" type="range" min="0" max="3" step="0.1" value="0.6"></div>
+      <div class="ctl"><label for="al">Ángulo de los nudos <output id="o-al"></output></label><input id="al" type="range" min="0.5" max="5" step="0.1" value="2"></div>
+      <div class="ctl"><label for="hi">Histéresis (adherencia) <output id="o-hi"></output></label><input id="hi" type="range" min="0" max="0.08" step="0.002" value="0.02"></div>
+      <div class="ctl"><label for="ve">Velocidad del tiempo <output id="o-ve"></output></label><input id="ve" type="range" min="1" max="180" step="1" value="60"></div>
+      <div class="ctl"><label for="ex">Exagerar gotas <output id="o-ex"></output></label><input id="ex" type="range" min="0.5" max="4" step="0.5" value="1"></div>
+      <div class="row"><button id="pausa">Pausa</button><button id="reini">Reiniciar</button></div>
+      <p class="hint" id="cond"></p>
+    </aside>
+  </div>
+</div></section>
+
+<style>
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:10px;margin-bottom:16px}
+.fg{border-top:2px solid var(--line);padding-top:8px}
+.fg b{display:block;font-family:Spectral,serif;font-size:clamp(24px,3vw,32px);line-height:1.1;white-space:nowrap}
+.fg span{font-size:14px;color:var(--mut)}
+.fg.acc{border-color:var(--rosa)}.fg.acc b{color:var(--rosa)}
+.chart{position:relative;height:240px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.chart canvas{position:absolute;inset:0;width:100%;height:100%}
+.leg{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin-top:8px;color:var(--mut)}
+.leg i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="figs">
+    <div class="fg acc"><b id="fRate">0.0</b><span>µL/h colectados, seda con nudos</span></div>
+    <div class="fg"><b id="fRateL">0.0</b><span>µL/h colectados, hilo liso</span></div>
+    <div class="fg"><b id="fDew">0.0 °C</b><span>punto de rocío del aire</span></div>
+    <div class="fg"><b id="fGrow">0.0</b><span>µm/min de crecimiento (gota de 10 µm)</span></div>
+    <div class="fg"><b id="fN">0</b><span>gotas sobre la red</span></div>
+  </div>
+  <div class="chart"><canvas id="ch"></canvas></div>
+  <div class="leg"><span><i style="background:var(--rosa)"></i>Seda con nudos</span><span><i style="background:var(--mut)"></i>Hilo liso (mismo grosor medio)</span><span>Agua colectada acumulada [µL] contra tiempo simulado [min]</span></div>
+</div></section>
+
+<style>
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:18px 28px}
+.how h2{font-size:22px;margin-bottom:6px}
+.how p{margin:0 0 6px;max-width:62ch}
+.eq{font-family:Spectral,serif;font-size:17px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:6px 0}
+.warn{margin-top:22px;font-size:14px;color:var(--mut);border-top:1px solid var(--line);padding-top:12px}
+.warn a{color:var(--agua)}
+</style>
+<section class="band" style="padding-top:8px"><div class="wrap how">
+  <div><h2>Rocío: cuándo condensa</h2><p>El agua condensa sobre la seda si la superficie, más fría que el aire, queda por debajo del punto de rocío. La sobresaturación es</p><div class="eq">S = HR − e<sub>s</sub>(T − ΔT) / e<sub>s</sub>(T)</div><p>con e<sub>s</sub> por la fórmula de Magnus. Las gotas crecen limitadas por difusión: db/dt = k<sub>c</sub>(1 + 0.6√v)·S·b<sub>0</sub>/b, así que las grandes engordan más despacio.</p></div>
+  <div><h2>Los nudos empujan</h2><p>Entre una unión delgada y un nudo grueso la seda es un cono. La presión de Laplace es menor del lado grueso, así que la gota se mueve hacia el nudo:</p><div class="eq">F = 2γV tan α / (r + b)²</div><p>Gotas más grandes que medio nudo ya no sienten el gradiente y se quedan abrazando el nudo.</p></div>
+  <div><h2>Adherencia y fricción</h2><p>La gota solo avanza si la fuerza vence el anclaje por histéresis, γ·2πr·Δcosθ. La velocidad la frena la fricción viscosa de la línea de contacto:</p><div class="eq">U = (|F| − F<sub>anclaje</sub>) / (3 ln(1/ε)/θ · η · 2πr)</div></div>
+  <div><h2>Goteo al colector</h2><p>Las gotas vecinas se fusionan conservando volumen. Cuando el peso supera lo que la tensión superficial sostiene, la gota cae a la canaleta y cuenta como agua colectada.</p><p>En el hilo liso no hay gradiente: solo la gravedad mueve las gotas.</p></div>
+  <div><h2>¿Los nudos colectan más?</h2><p>En este modelo, no necesariamente. Los nudos juntan el agua en pocas gotas grandes en sitios fijos; el hilo liso deja muchas gotas pequeñas que, al crecer por difusión, condensan más rápido en total. Medir cuál efecto gana en la seda real es justo lo que debe responder el prototipo.</p></div>
+</div>
+<div class="wrap warn">Modelo simplificado con coeficientes de orden de magnitud; los resultados son sintéticos y no están calibrados con un prototipo. Solo se simula la espiral de captura (un fragmento de red de unos 2.5 cm). Basado en Lorenceau y Quéré (J. Fluid Mech., 2004), Zheng et al. (Nature, 2010) y de Gennes (Rev. Mod. Phys., 1985). Código: <a href="https://github.com/JalilSynth/captacion-agua-atmosferica-pinn">captacion-agua-atmosferica-pinn</a>.</div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+/* ---------- física (SI) ---------- */
+const BREF=10e-6,GAM=0.072,RHO=1000,ETA=1e-3,TH=30*Math.PI/180,LNE=10,G=9.81,RJ=3e-6,KHOLD=0.03,KC=1e-5,N0=0.35,B0=4e-6;
+const BDRIP=Math.sqrt(3*KHOLD*GAM/(4*RHO*G));
+const $=id=>document.getElementById(id);
+const es=T=>6.112*Math.exp(17.62*T/(243.12+T));
+const P={};
+const ids=['rh','ta','dt','vi','al','hi','ve','ex'];
+const fmt={rh:v=>v+' %',ta:v=>(+v).toFixed(1)+' °C',dt:v=>(+v).toFixed(1)+' °C',vi:v=>(+v).toFixed(1)+' m/s',al:v=>(+v).toFixed(1)+'°',hi:v=>(+v).toFixed(3),ve:v=>'×'+v,ex:v=>'×'+v};
+function readP(){for(const k of ids){P[k]=+$(k).value;$('o-'+k).textContent=fmt[k]($(k).value)}}
+function cond(){const rc=es(P.ta-P.dt)/es(P.ta);const S=Math.max(P.rh/100-rc,0);return{S,db:KC*(1+0.6*Math.sqrt(P.vi))*S,rc}}
+
+/* geometría: espiral de captura entre radios (mm) */
+const NS=16,segs=[];
+for(let i=0;i<15;i++){const R=3+i*0.62;for(let k=0;k<NS;k++){const a0=k/NS*2*Math.PI,a1=(k+1)/NS*2*Math.PI;
+  const x0=R*Math.cos(a0),y0=R*Math.sin(a0),R1=R+0.62/NS,x1=R1*Math.cos(a1),y1=R1*Math.sin(a1);
+  const L=Math.hypot(x1-x0,y1-y0);segs.push({x0,y0,tx:(x1-x0)/L,ty:(y1-y0)/L,len:L*1e-3,nk:Math.max(1,Math.round(L/0.6))})}}
+for(const s of segs)s.lam=s.len/s.nk;
+const cum=[];let tot=0;for(const s of segs){tot+=s.len;cum.push(tot)}
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+
+class Sim{
+  constructor(nudos){this.nudos=nudos;this.reset()}
+  reset(){this.d=segs.map(()=>[]);this.t=0;this.vol=0;this.n=0;this.hist=[[0,0]];this.fall=[]}
+  step(T,vis){
+    const n=Math.ceil(T/0.05),h=T/n,{S,db}=cond(),ta=Math.tan(P.al*Math.PI/180);
+    for(let it=0;it<n;it++){
+      let exp=N0*(S/0.1)*tot*1e3*h;
+      while(exp>0&&this.n<5000){if(rnd()<exp){let u=rnd()*tot,lo=0,hi=cum.length-1;while(lo<hi){const m=(lo+hi)>>1;if(cum[m]<u)lo=m+1;else hi=m}
+        this.d[lo].push({s:rnd()*segs[lo].len,b:B0});this.n++}exp-=1}
+      for(let j=0;j<segs.length;j++){const sg=segs[j],A=this.d[j];if(!A.length)continue;
+        for(const p of A){p.b+=db*h*BREF/Math.max(p.b,BREF);const V=4.18879*p.b**3;let r,sl=0;
+          if(this.nudos){const u=((p.s%sg.lam)+sg.lam)%sg.lam,hl=sg.lam/2;r=RJ+(hl-Math.abs(u-hl))*ta;sl=(u<hl?1:-1)*ta*Math.max(0,1-p.b/hl)}
+          else r=RJ+sg.lam/4*ta;
+          const F=2*GAM*V*sl/(r+p.b)**2-RHO*V*G*sg.ty,Fp=GAM*2*Math.PI*r*P.hi,z=3*LNE/TH*ETA*2*Math.PI*r;
+          let ds=Math.sign(F)*Math.max(Math.abs(F)-Fp,0)/z*h;ds=Math.max(-1e-4,Math.min(1e-4,ds));p.s=Math.min(sg.len,Math.max(0,p.s+ds))}
+        A.sort((a,b)=>a.s-b.s);
+        for(let i=0;i<A.length-1;){const a=A[i],b=A[i+1];if(b.s-a.s<0.9*(a.b+b.b)){const va=a.b**3,vb=b.b**3;a.s=(va*a.s+vb*b.s)/(va+vb);a.b=Math.cbrt(va+vb);A.splice(i+1,1);this.n--}else i++}
+        for(let i=A.length-1;i>=0;i--){const p=A[i];if(p.b>BDRIP){this.vol+=4.18879*p.b**3;A.splice(i,1);this.n--;
+          if(vis)this.fall.push({x:sg.x0+sg.tx*p.s*1e3,y:sg.y0+sg.ty*p.s*1e3,v:0,b:p.b})}}}
+      this.t+=h}
+    const last=this.hist[this.hist.length-1];if(this.t-last[0]>=2)this.hist.push([this.t,this.vol*1e9])}
+  rate(){const H=this.hist;if(H.length<4)return 0;const a=H[Math.floor(H.length/2)],b=H[H.length-1];return b[0]>a[0]?(b[1]-a[1])/(b[0]-a[0])*3600:0}
+}
+const sims={nudos:new Sim(true),liso:new Sim(false)};
+let modo='nudos',pausa=false;
+
+/* ---------- controles ---------- */
+const PRE={niebla:{rh:99,ta:9,dt:2,vi:1.6},noche:{rh:88,ta:13,dt:5,vi:0.3},seca:{rh:45,ta:27,dt:1,vi:1}};
+for(const k of ids)$(k).addEventListener('input',readP);
+$('pre').addEventListener('click',e=>{const p=PRE[e.target.dataset.p];if(!p)return;for(const k in p)$(k).value=p[k];readP()});
+$('pausa').onclick=()=>{pausa=!pausa;$('pausa').textContent=pausa?'Seguir':'Pausa'};
+$('reini').onclick=()=>{seed=7;sims.nudos.reset();sims.liso.reset()};
+function setModo(m){modo=m;$('mNudos').setAttribute('aria-pressed',m==='nudos');$('mLiso').setAttribute('aria-pressed',m==='liso');if(window.knots)knots.visible=m==='nudos'}
+$('mNudos').onclick=()=>setModo('nudos');$('mLiso').onclick=()=>setModo('liso');
+readP();
+
+/* ---------- gráfica ---------- */
+const ch=$('ch');
+function drawChart(){const W=ch.clientWidth,H=ch.clientHeight,dp=devicePixelRatio||1;if(!W)return;ch.width=W*dp;ch.height=H*dp;const c=ch.getContext('2d');c.scale(dp,dp);
+  const cs=getComputedStyle(document.body),ink=cs.color,mut=cs.getPropertyValue('--mut').trim()||'#888',ros=cs.getPropertyValue('--rosa').trim();
+  const A=sims.nudos.hist,B=sims.liso.hist,tm=Math.max(60,sims.nudos.t)/60,vm=Math.max(0.01,...A.map(p=>p[1]),...B.map(p=>p[1]))*1.1;
+  const l=52,r=16,t=14,b=30,x=v=>l+v/tm*(W-l-r),y=v=>H-b-v/vm*(H-t-b);
+  c.font='13px Inter Tight,sans-serif';c.fillStyle=mut;c.strokeStyle=mut;c.globalAlpha=.25;c.beginPath();
+  for(let i=0;i<=4;i++){c.moveTo(l,y(vm*i/4));c.lineTo(W-r,y(vm*i/4))}c.stroke();c.globalAlpha=1;
+  for(let i=0;i<=4;i++)c.fillText((vm*i/4).toFixed(vm<0.1?3:2),4,y(vm*i/4)+4);
+  const nt=W<520?2:4;for(let i=0;i<=nt;i++)c.fillText((tm*i/nt).toFixed(1),x(tm*i/nt)-8,H-10);
+  for(const[S,col]of[[B,mut],[A,ros]]){c.strokeStyle=col;c.lineWidth=2.5;c.beginPath();S.forEach((p,i)=>i?c.lineTo(x(p[0]/60),y(p[1])):c.moveTo(x(p[0]/60),y(p[1])));c.stroke()}
+  c.fillStyle=ink}
+const roCh=new ResizeObserver(drawChart);roCh.observe(ch);
+
+function updateFigs(){const s=sims[modo],{S,db,rc}=cond(),a=17.62,bb=243.12,g=Math.log(P.rh/100)+a*P.ta/(bb+P.ta);
+  $('hVol').textContent=(s.vol*1e9).toFixed(3)+' µL';$('hSub').textContent='colectados en '+(s.t/60).toFixed(1)+' min ('+(modo==='nudos'?'seda con nudos':'hilo liso')+')';
+  $('fRate').textContent=sims.nudos.rate().toFixed(2);$('fRateL').textContent=sims.liso.rate().toFixed(2);
+  $('fDew').textContent=(bb*g/(a-g)).toFixed(1)+' °C';$('fGrow').textContent=(db*6e7).toFixed(1);$('fN').textContent=s.n.toLocaleString('es-MX');
+  $('cond').textContent=S>0?'La seda está '+(P.dt).toFixed(1)+' °C bajo el aire: condensa (sobresaturación '+(S*100).toFixed(1)+' %).':'Sin condensación: la humedad no alcanza el rocío sobre la seda (necesita '+(rc*100).toFixed(0)+' %).'}
+
+/* ---------- escena 3D ---------- */
+const box=$('scene');let knots=null;
+if(!window.THREE){$('load').textContent='No se pudo cargar Three.js; la simulación y las cifras siguen corriendo.'}
+const scene=window.THREE?new THREE.Scene():null;let ren,cam,ctr,dropMesh,fallMesh,web;
+if(scene){
+  ren=new THREE.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));box.prepend(ren.domElement);$('load').remove();
+  const gc=document.createElement('canvas');gc.width=2;gc.height=256;const gx=gc.getContext('2d'),gr=gx.createLinearGradient(0,0,0,256);
+  gr.addColorStop(0,'#0a1620');gr.addColorStop(.6,'#143236');gr.addColorStop(1,'#5b4a5c');gx.fillStyle=gr;gx.fillRect(0,0,2,256);
+  scene.background=new THREE.CanvasTexture(gc);scene.fog=new THREE.Fog(0x10262a,40,90);
+  cam=new THREE.PerspectiveCamera(40,1,0.1,200);cam.position.set(7,-4,40);
+  ctr=new THREE.OrbitControls(cam,ren.domElement);ctr.enableDamping=true;ctr.target.set(0,-2,0);ctr.maxDistance=70;ctr.minDistance=6;
+  scene.add(new THREE.HemisphereLight(0xcfe8ff,0x2a2030,0.9));const sun=new THREE.DirectionalLight(0xffe2d0,1.2);sun.position.set(-10,14,18);scene.add(sun);
+  const pl=new THREE.PointLight(0x9fdcff,0.8,80);pl.position.set(8,6,14);scene.add(pl);
+  web=new THREE.Group();scene.add(web);
+  const pts=[];for(const s of segs){const L=s.len*1e3;pts.push(s.x0,s.y0,0,s.x0+s.tx*L,s.y0+s.ty*L,0)}
+  for(let k=0;k<NS;k++){const a=k/NS*2*Math.PI;pts.push(1*Math.cos(a),1*Math.sin(a),0,13.5*Math.cos(a),13.5*Math.sin(a),0)}
+  const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
+  web.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0xdfe8ea,transparent:true,opacity:.75})));
+  const nk=segs.reduce((a,s)=>a+s.nk,0),kg=new THREE.SphereGeometry(1,10,6);
+  knots=new THREE.InstancedMesh(kg,new THREE.MeshStandardMaterial({color:0xeef3f4,roughness:.5}),nk);window.knots=knots;
+  const m=new THREE.Matrix4(),q=new THREE.Quaternion(),v=new THREE.Vector3(),sc=new THREE.Vector3();let i=0;
+  for(const s of segs){q.setFromUnitVectors(new THREE.Vector3(1,0,0),new THREE.Vector3(s.tx,s.ty,0));for(let k=0;k<s.nk;k++){const d=(k+.5)*s.lam*1e3;
+    v.set(s.x0+s.tx*d,s.y0+s.ty*d,0);sc.set(s.lam*1e3*.22,.035,.035);m.compose(v,q,sc);knots.setMatrixAt(i++,m)}}
+  web.add(knots);
+  const trough=new THREE.Mesh(new THREE.BoxGeometry(30,0.35,3),new THREE.MeshStandardMaterial({color:0x7e9592,roughness:.35,metalness:.3}));trough.position.set(0,-15.6,0);scene.add(trough);
+  const wm=new THREE.MeshPhysicalMaterial({color:0x7cc9ef,roughness:.02,metalness:0,clearcoat:1,clearcoatRoughness:.05,transparent:true,opacity:.72,emissive:0x082a3c});
+  dropMesh=new THREE.InstancedMesh(new THREE.SphereGeometry(1,14,10),wm,5200);web.add(dropMesh);
+  fallMesh=new THREE.InstancedMesh(new THREE.SphereGeometry(1,12,8),wm,300);scene.add(fallMesh);
+  const roS=new ResizeObserver(()=>{const W=box.clientWidth,H=box.clientHeight;ren.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix()});roS.observe(box);
+}
+function render(){if(!scene)return;const s=sims[modo],m=new THREE.Matrix4(),v=new THREE.Vector3(),q=new THREE.Quaternion(),sc=new THREE.Vector3();let i=0;
+  for(let j=0;j<segs.length;j++){const sg=segs[j];for(const p of s.d[j]){if(i>=5200)break;const R=Math.max(p.b*1e3*P.ex,0.018);
+    v.set(sg.x0+sg.tx*p.s*1e3,sg.y0+sg.ty*p.s*1e3-R*0.25,0);sc.set(R,R*1.08,R);m.compose(v,q,sc);dropMesh.setMatrixAt(i++,m)}}
+  dropMesh.count=i;dropMesh.instanceMatrix.needsUpdate=true;
+  let k=0;for(const f of s.fall){const R=f.b*1e3*P.ex;v.set(f.x,f.y,0);sc.set(R*.9,R*1.25,R*.9);m.compose(v,q,sc);if(k<300)fallMesh.setMatrixAt(k++,m)}
+  fallMesh.count=k;fallMesh.instanceMatrix.needsUpdate=true;ctr.update();ren.render(scene,cam)}
+
+/* ---------- bucle ---------- */
+let prev=performance.now(),acc=0;
+function loop(now){const dt=Math.min(0.05,(now-prev)/1000);prev=now;
+  if(!pausa){const T=dt*P.ve;sims.nudos.step(T,modo==='nudos');sims.liso.step(T,modo==='liso');
+    for(const k in sims)sims[k].fall=sims[k].fall.filter(f=>(f.v+=60*dt,f.y-=f.v*dt,f.y>-15.2))}
+  if(web){web.rotation.y=Math.sin(now/1700)*0.04*P.vi;web.rotation.x=Math.sin(now/2300)*0.02*P.vi}
+  render();acc+=dt;if(acc>0.5){acc=0;updateFigs();drawChart()}
+  requestAnimationFrame(loop)}
+/* arranque a media sesión: 12 min simulados con las condiciones iniciales */
+for(let i=0;i<144;i++){sims.nudos.step(5,false);sims.liso.step(5,false)}
+updateFigs();drawChart();requestAnimationFrame(loop);
+window.__sims=sims;
+}
+</script>
+</body>
+</html>
