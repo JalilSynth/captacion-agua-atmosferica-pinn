@@ -59,7 +59,7 @@ def limpiar():
 def material(nombre, color, rugosidad=0.5, transmision=0.0, ior=1.45, emision=None, fuerza=0.0):
     m = bpy.data.materials.new(nombre)
     m.use_nodes = True
-    p = m.node_tree.nodes["Principled BSDF"]
+    p = nodo(m.node_tree, "BSDF_PRINCIPLED")
     p.inputs["Base Color"].default_value = (*color, 1)
     p.inputs["Roughness"].default_value = rugosidad
     p.inputs["IOR"].default_value = ior
@@ -68,6 +68,11 @@ def material(nombre, color, rugosidad=0.5, transmision=0.0, ior=1.45, emision=No
         p.inputs["Emission Color"].default_value = (*emision, 1)
         p.inputs["Emission Strength"].default_value = fuerza
     return m
+
+
+def nodo(arbol, tipo):
+    """Nodo por tipo: los nombres se traducen si Blender está en otro idioma."""
+    return next(n for n in arbol.nodes if n.type == tipo)
 
 
 def a3(x, y, z=0.0):
@@ -97,8 +102,13 @@ def seda():
 
 
 def nudos():
-    me = bpy.data.meshes.new("Nudos")
-    bm = bmesh.new()
+    """Nudos de la seda: una esfera plantilla copiada con from_pydata (rápido incluso en Blender 5)."""
+    tmp = bmesh.new()
+    bmesh.ops.create_uvsphere(tmp, u_segments=10, v_segments=6, radius=1.0)
+    base = [v.co.copy() for v in tmp.verts]
+    caras = [[v.index for v in f.verts] for f in tmp.faces]
+    tmp.free()
+    verts, faces = [], []
     for x0, y0, tx, ty, L, nk in SEG:
         nk = int(nk)
         lam = L / nk
@@ -106,11 +116,13 @@ def nudos():
         for k in range(nk):
             d = (k + 0.5) * lam
             m = Matrix.Translation(a3(x0 + tx * d, y0 + ty * d)) @ rot @ Matrix.Diagonal((lam * 0.22, 0.03, 0.03, 1))
-            bmesh.ops.create_uvsphere(bm, u_segments=10, v_segments=6, radius=1.0, matrix=m)
-    bm.to_mesh(me)
-    bm.free()
-    for p in me.polygons:
-        p.use_smooth = True
+            off = len(verts)
+            verts.extend(m @ c for c in base)
+            faces.extend([i + off for i in f] for f in caras)
+    me = bpy.data.meshes.new("Nudos")
+    me.from_pydata(verts, [], faces)
+    me.update()
+    me.shade_smooth() if hasattr(me, "shade_smooth") else [setattr(p, "use_smooth", True) for p in me.polygons]
     ob = bpy.data.objects.new("Nudos", me)
     ob.data.materials.append(bpy.data.materials["Seda"])
     bpy.context.collection.objects.link(ob)
@@ -175,14 +187,18 @@ def entorno():
     mundo.use_nodes = True
     nt = mundo.node_tree
     cielo = nt.nodes.new("ShaderNodeTexSky")
-    cielo.sky_type = "NISHITA"
-    cielo.sun_elevation = math.radians(4)
-    cielo.sun_rotation = math.radians(200)
-    cielo.altitude = 500
-    cielo.air_density = 1.4
-    cielo.dust_density = 3.0
-    nt.links.new(cielo.outputs["Color"], nt.nodes["Background"].inputs["Color"])
-    nt.nodes["Background"].inputs["Strength"].default_value = 0.35
+    tipos = [i.identifier for i in cielo.bl_rna.properties["sky_type"].enum_items]
+    for t in ("NISHITA", "MULTIPLE_SCATTERING", "SINGLE_SCATTERING"):   # cambia de nombre entre versiones
+        if t in tipos:
+            cielo.sky_type = t
+            break
+    for prop, val in (("sun_elevation", math.radians(4)), ("sun_rotation", math.radians(200)),
+                      ("altitude", 500), ("air_density", 1.4), ("dust_density", 3.0)):
+        if hasattr(cielo, prop):
+            setattr(cielo, prop, val)
+    fondo = nodo(nt, "BACKGROUND")
+    nt.links.new(cielo.outputs["Color"], fondo.inputs["Color"])
+    fondo.inputs["Strength"].default_value = 0.35
     # sol bajo detrás de la red: contraluz que enciende las gotas
     sol = bpy.data.objects.new("Sol", bpy.data.lights.new("Sol", "SUN"))
     sol.data.energy = 4.0
@@ -237,9 +253,7 @@ def camara():
     for f, loc in [(1, (-6, -95, 6)), (N, (5, -55, 3))]:
         cam.location = loc
         cam.keyframe_insert("location", frame=f)
-    for fc in cam.animation_data.action.fcurves:
-        for k in fc.keyframe_points:
-            k.interpolation = "BEZIER"
+    # la interpolación por defecto ya es suave (Bézier); no se toca, la API de acciones cambió en Blender 5
 
 
 def render():
@@ -255,8 +269,12 @@ def render():
     esc.cycles.transparent_max_bounces = 16
     esc.render.resolution_x, esc.render.resolution_y = 1920, 1080
     esc.render.resolution_percentage = A.res
-    esc.view_settings.view_transform = "AgX"
-    esc.view_settings.look = "AgX - Medium High Contrast"
+    try:
+        esc.view_settings.view_transform = "AgX"
+        looks = [i.identifier for i in esc.view_settings.bl_rna.properties["look"].enum_items]
+        esc.view_settings.look = next((l for l in looks if "Medium High Contrast" in l), "None")
+    except Exception as e:
+        print("Ajuste de color por defecto:", e)
     esc.render.image_settings.file_format = "PNG"
     esc.render.filepath = str(Path(A.salida) / "cuadro_")
     if not A.cpu:
@@ -291,7 +309,7 @@ bpy.app.handlers.frame_change_pre.clear()
 bpy.app.handlers.frame_change_pre.append(poner_gotas)
 bpy.context.scene.render.use_lock_interface = True
 bpy.context.scene.frame_set(1)
-print(f"Escena lista: {N} cuadros, modo {'nudos' if CON_NUDOS else 'liso'}, datos {A.datos}")
+print(f"Blender {bpy.app.version_string} · Escena lista: {N} cuadros, modo {'nudos' if CON_NUDOS else 'liso'}, datos {A.datos}")
 
 if A.guardar:
     Path(A.guardar).parent.mkdir(parents=True, exist_ok=True)
